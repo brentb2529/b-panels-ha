@@ -8,6 +8,8 @@ import TileWrapper, { TileAccent } from './TileWrapper';
 import { fluidIcon } from './tileScale';
 import UnknownTile from './UnknownTile';
 
+const ACTIVE_STRING_STATES = new Set(['on', 'true', 'open', 'detected', 'wet', 'home', 'unlocked', 'playing', 'active']);
+
 // Helper to determine if a device is considered "active" for animation purposes
 // matching the logic in individual tile components
 const isDeviceActive = (device: Device, tileConfig: TileConfig): boolean => {
@@ -54,6 +56,7 @@ const isDeviceActive = (device: Device, tileConfig: TileConfig): boolean => {
         case DeviceType.OccupancySensor:
         case DeviceType.SmokeDetector:
         case DeviceType.CarbonMonoxideDetector:
+        case DeviceType.GasDetector:
             // SensorTile currently ignores displayOverride.invertState
             active = !!device.state;
             break;
@@ -75,7 +78,12 @@ const isDeviceActive = (device: Device, tileConfig: TileConfig): boolean => {
              break;
 
         default:
-            active = !!device.state;
+            // Generic/unmapped entities carry HA's raw state string. A plain
+            // truthiness check made 'off', 'closed', 'clear' etc. count as
+            // active, so only known "on"-type strings do.
+            active = typeof device.state === 'string'
+                ? ACTIVE_STRING_STATES.has(device.state.toLowerCase())
+                : !!device.state;
     }
 
     return inverted ? !active : active;
@@ -119,6 +127,9 @@ const FolderTile = ({ device, tile, isEditor, cornerClassName }: { device: Devic
               hasDanger = true;
           }
           if (d.type === DeviceType.CarbonMonoxideDetector && d.state === true) {
+              hasDanger = true;
+          }
+          if (d.type === DeviceType.GasDetector && d.state === true) {
               hasDanger = true;
           }
           if (d.type === DeviceType.AlarmPanel && (d.state as any)?.securityState === 'VIOLATION') {

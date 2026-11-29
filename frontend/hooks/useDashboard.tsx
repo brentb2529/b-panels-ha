@@ -307,6 +307,7 @@ const getInitialStateForType = (type: DeviceType): Device['state'] => {
         case DeviceType.Valve: // false = closed
         case DeviceType.SmokeDetector:
         case DeviceType.CarbonMonoxideDetector:
+        case DeviceType.GasDetector:
         case DeviceType.Virtual:
             return false;
 
@@ -712,6 +713,12 @@ const mapHaEntityToInternalDevice = (entity: any): Device | null => {
                 internalState = state === 'on';
             } else if (['carbon_monoxide', 'co'].includes(attributes.device_class)) {
                 type = DeviceType.CarbonMonoxideDetector;
+                internalState = state === 'on';
+            } else if (attributes.device_class === 'gas') {
+                // Combustible gas leak (e.g. Shelly Gas). Without this it fell
+                // through to Generic with the raw 'off' string, which folders
+                // treated as active.
+                type = DeviceType.GasDetector;
                 internalState = state === 'on';
             } else if (['moisture', 'water'].includes(attributes.device_class)) {
                 type = DeviceType.WaterSensor;
@@ -3401,6 +3408,7 @@ export const DashboardProvider = ({ children }: { children?: ReactNode }) => {
         DeviceType.WaterSensor,
         DeviceType.SmokeDetector,
         DeviceType.CarbonMonoxideDetector,
+        DeviceType.GasDetector,
         DeviceType.Valve
     ].includes(sourceDevice.type);
 

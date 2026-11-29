@@ -63,6 +63,7 @@ export const tileByType: Partial<Record<DeviceType, TileComponent>> = {
   [DeviceType.WaterSensor]: SensorTile,
   [DeviceType.SmokeDetector]: SensorTile,
   [DeviceType.CarbonMonoxideDetector]: SensorTile,
+  [DeviceType.GasDetector]: SensorTile,
 
   [DeviceType.Thermostat]: ThermostatTile,
   [DeviceType.AlarmPanel]: AlarmTile,

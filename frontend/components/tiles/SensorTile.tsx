@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { Device, TileConfig, DeviceType } from '../../types';
-import { IconThermometer, IconPersonStanding, IconDoorOpen, IconDoorClosed, IconDroplets, IconFlame, IconAlertTriangle } from '../icons';
+import { IconThermometer, IconPersonStanding, IconDoorOpen, IconDoorClosed, IconDroplets, IconFlame, IconAlertTriangle, IconAlertOctagon } from '../icons';
 import TileWrapper, { TileAccent } from './TileWrapper';
 import { fluidIcon, fluidTextXs, fluidTextXl, fluidText2xl, fluidGap } from './tileScale';
 
@@ -116,6 +116,16 @@ const SensorTile = ({ device, tile, isEditor, cornerClassName }: { device: Devic
                         <p className={`font-bold ${isCO ? 'text-orange-400' : 'text-white'}`} style={fluidTextXl}>{isCO ? 'CO' : 'Clear'}</p>
                     </div>
                 );
+            case DeviceType.GasDetector:
+                const isGas = !!device.state;
+                return (
+                    <div className="flex flex-col items-center justify-center" style={fluidGap(0.6)}>
+                        <SensorHalo color="#ef4444" active={isGas && !isUnavailable}>
+                            <IconAlertOctagon className={`transition ${isGas ? 'text-red-400 animate-pulse' : 'text-gray-400'}`} style={{ ...iconSize, ...glow(isGas, '#ef4444') }} />
+                        </SensorHalo>
+                        <p className={`font-bold ${isGas ? 'text-red-400' : 'text-white'}`} style={fluidTextXl}>{isGas ? 'GAS' : 'Clear'}</p>
+                    </div>
+                );
             default:
                 return <p>{String(device.state)}</p>
         }
@@ -136,6 +146,7 @@ const SensorTile = ({ device, tile, isEditor, cornerClassName }: { device: Devic
         case DeviceType.WaterSensor: accent = 'water'; break;
         case DeviceType.SmokeDetector: accent = 'alert'; break;
         case DeviceType.CarbonMonoxideDetector: accent = 'alert'; break;
+        case DeviceType.GasDetector: accent = 'alert'; break;
     }
 
     return (

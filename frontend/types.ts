@@ -30,6 +30,8 @@ export enum DeviceType {
   Virtual = 'VIRTUAL',
   SmokeDetector = 'SMOKE_DETECTOR',
   CarbonMonoxideDetector = 'CARBON_MONOXIDE_DETECTOR',
+  // Combustible gas (natural gas / propane) leak detector, e.g. Shelly Gas.
+  GasDetector = 'GAS_DETECTOR',
   Generator = 'GENERATOR',
   LitterRobot = 'LITTER_ROBOT',
   Vacuum = 'VACUUM',
