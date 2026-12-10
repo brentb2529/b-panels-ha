@@ -124,6 +124,9 @@ export interface StoredConfig {
     // unset, useWeather auto-prefers a Tempest/WeatherFlow station. Lets the
     // user pick among multiple stations (e.g. Arlington vs. a second site).
     weatherEntityId?: string;
+    // Optional HA text sensor that names the smoke/CO source (e.g. built from
+    // cloud detector entities). Shown live on the alarm screen for fire triggers.
+    fireStatusEntityId?: string;
     monitoringEnabled?: boolean;
     monitoringWebhookUrl?: string;
     mediamtxConfig?: Record<string, any>;
@@ -167,6 +170,7 @@ const getDefaultConfig = (): StoredConfig => ({
   armingStatusDeviceId: null,
   weatherZipCode: '',
   weatherEntityId: '',
+  fireStatusEntityId: '',
   monitoringEnabled: false,
   monitoringWebhookUrl: '',
   mediamtxConfig: {
@@ -690,13 +694,17 @@ const mapHaEntityToInternalDevice = (entity: any): Device | null => {
             if (attributes.device_class === 'temperature') {
                 type = DeviceType.TemperatureSensor;
                 internalState = parseFloat(state) || 0;
-            } else if (/smoke/i.test(entity_id)) {
+            } else if (/smoke/i.test(entity_id) && /^[a-z_]+$/i.test(String(state))) {
+                // Only single-token enum states ('clear'/'detected'/'tested').
+                // Free-text sensors that merely mention smoke (e.g. a
+                // "Fire detector status" line reading "All clear") stay Generic
+                // so they can never light a folder red as a phantom alarm.
                 // Z-Wave/Konnected smoke detectors often surface as an enum
                 // `sensor.*` (state 'clear'/'detected'/'tested') rather than a
                 // binary_sensor. Treat anything but a known-safe value as an alarm.
                 type = DeviceType.SmokeDetector;
                 internalState = !['clear', 'off', 'idle', 'normal', 'ok', 'none', 'safe', 'unavailable', 'unknown'].includes(String(state).toLowerCase());
-            } else if (/carbon_monoxide|carbon monoxide|co_detector/i.test(entity_id)) {
+            } else if (/carbon_monoxide|carbon monoxide|co_detector/i.test(entity_id) && /^[a-z_]+$/i.test(String(state))) {
                 type = DeviceType.CarbonMonoxideDetector;
                 internalState = !['clear', 'off', 'idle', 'normal', 'ok', 'none', 'safe', 'unavailable', 'unknown'].includes(String(state).toLowerCase());
             }
@@ -949,6 +957,8 @@ interface DashboardContextType {
   weatherZipCode: string;
   weatherEntityId: string;
   updateWeatherEntityId: (entityId: string) => void;
+  fireStatusEntityId: string;
+  updateFireStatusEntityId: (entityId: string) => void;
   monitoringEnabled: boolean;
   monitoringWebhookUrl: string;
   mediamtxConfig: Record<string, any> | undefined;
@@ -1089,7 +1099,7 @@ export const DashboardProvider = ({ children }: { children?: ReactNode }) => {
   const [syntheticVirtualDevices, setSyntheticVirtualDevices] = useState<Device[]>([]);
   const [config, setConfig] = useState<StoredConfig>(getDefaultConfig);
   const [isConfigLoading, setIsConfigLoading] = useState(true);
-  const { panels, connections, users, virtualDevices: storedVirtualDevices, mediaItems, dashboardTitle, ipFilterEnabled, allowedIPs, notifyingSensorIds, sensorAliases, sonosNotifications, armingStatusDeviceId, weatherZipCode, weatherEntityId, monitoringEnabled, monitoringWebhookUrl, mediamtxConfig, alarmHistory, internetMonitorConfig, fishingReportConfig } = config;
+  const { panels, connections, users, virtualDevices: storedVirtualDevices, mediaItems, dashboardTitle, ipFilterEnabled, allowedIPs, notifyingSensorIds, sensorAliases, sonosNotifications, armingStatusDeviceId, weatherZipCode, weatherEntityId, fireStatusEntityId, monitoringEnabled, monitoringWebhookUrl, mediamtxConfig, alarmHistory, internetMonitorConfig, fishingReportConfig } = config;
   // HA-only: demo mode is never used. Force it off regardless of any stale
   // saved config (older builds persisted useDemoMode:true, which routed device
   // control to a no-op demo service so toggles never reached Home Assistant).
@@ -4169,6 +4179,10 @@ export const DashboardProvider = ({ children }: { children?: ReactNode }) => {
     setConfig(produce(draft => { draft.weatherEntityId = entityId; }));
   }, []);
 
+  const updateFireStatusEntityId = useCallback((entityId: string) => {
+    setConfig(produce(draft => { draft.fireStatusEntityId = entityId; }));
+  }, []);
+
   const addFolder = useCallback((panelId: string, folderName: string) => {
     const timestamp = Date.now();
     const newPanelId = `panel-${timestamp}`;
@@ -4481,6 +4495,8 @@ export const DashboardProvider = ({ children }: { children?: ReactNode }) => {
       weatherZipCode: weatherZipCode || '',
       weatherEntityId: weatherEntityId || '',
       updateWeatherEntityId,
+      fireStatusEntityId: fireStatusEntityId || '',
+      updateFireStatusEntityId,
       monitoringEnabled: monitoringEnabled || false,
       monitoringWebhookUrl: monitoringWebhookUrl || '',
       mediamtxConfig,

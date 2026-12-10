@@ -1,8 +1,15 @@
 import React from 'react';
 import ReactDOM from 'react-dom';
-import { AlarmState } from '../types';
+import { AlarmState, DeviceType } from '../types';
 import { IconShieldAlert } from './icons';
 import AlarmPinPad from './AlarmPinPad';
+import { useDashboard } from '../hooks/useDashboard';
+
+const FIRE_TYPES: DeviceType[] = [
+  DeviceType.SmokeDetector,
+  DeviceType.CarbonMonoxideDetector,
+  DeviceType.GasDetector,
+];
 
 // Full-screen intrusion overlay shown while the alarm panel is `triggered`
 // (siren active). Driven by the Home Assistant / Alarmo alarm path. Lists the
@@ -23,6 +30,21 @@ const IntrusionModal = ({ alarmState, onDisarm }: IntrusionModalProps) => {
     ? alarmState.violatingSensors
     : (alarmState.trigger?.name ? [{ name: alarmState.trigger.name }] : []);
 
+  // Fire/CO/gas triggers: the hardwired zone that trips Alarmo usually can't say
+  // WHICH detector is alarming (e.g. a shared interconnect relay). When an
+  // optional status entity is configured, show its live value as the source;
+  // it updates in place as the detectors report (typically within seconds).
+  const { deviceMap, fireStatusEntityId } = useDashboard();
+  const openIds = Object.keys(alarmState.haOpenSensors || {});
+  const isFire = openIds.some(id => FIRE_TYPES.includes(deviceMap.get(id)?.type as DeviceType));
+  const fireStatusRaw = isFire && fireStatusEntityId ? deviceMap.get(fireStatusEntityId)?.state : undefined;
+  const fireStatus = typeof fireStatusRaw === 'string' ? fireStatusRaw.trim() : '';
+  const fireSource = !isFire || !fireStatusEntityId
+    ? null
+    : (!fireStatus || /^all clear$/i.test(fireStatus) || /^(unknown|unavailable)$/i.test(fireStatus) || /no detector reports/i.test(fireStatus))
+      ? 'Checking detectors…'
+      : fireStatus;
+
   return ReactDOM.createPortal(
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 backdrop-blur-sm animate-pulse-bg">
       <style>{`
@@ -39,7 +61,7 @@ const IntrusionModal = ({ alarmState, onDisarm }: IntrusionModalProps) => {
           <span className="absolute inset-0 rounded-full bg-red-500/30 animate-ping-slow" />
           <IconShieldAlert className="relative w-16 h-16 text-red-500" />
         </div>
-        <h1 className="text-3xl font-black uppercase tracking-wide text-red-500 mb-1">Intrusion</h1>
+        <h1 className="text-3xl font-black uppercase tracking-wide text-red-500 mb-1">{isFire ? 'Fire / CO' : 'Intrusion'}</h1>
         <p className="text-sm mb-4" style={{ opacity: 0.75 }}>Alarm triggered — enter your PIN to disarm</p>
 
         {sensors.length > 0 && (
@@ -48,6 +70,11 @@ const IntrusionModal = ({ alarmState, onDisarm }: IntrusionModalProps) => {
             <ul className="text-sm font-semibold space-y-0.5">
               {sensors.map((s, i) => <li key={i}>{s.name}</li>)}
             </ul>
+            {fireSource && (
+              <p className="text-sm font-bold mt-2 pt-2 border-t border-red-500/30" data-testid="fire-source">
+                <span className="text-xs uppercase tracking-wide text-red-500 mr-1">Source:</span>{fireSource}
+              </p>
+            )}
           </div>
         )}
 

@@ -247,6 +247,7 @@ const SecuritySettings = () => {
         haWsState, lastHaEventAt, haAlarmoSensors,
         armingStatusDeviceId, updateArmingStatusDeviceId,
         alarmTriggerSensorIds, updateAlarmTriggerSensorIds,
+        fireStatusEntityId, updateFireStatusEntityId,
     } = useDashboard();
 
     const [haTestLoading, setHaTestLoading] = useState(false);
@@ -317,6 +318,18 @@ const SecuritySettings = () => {
                             placeholder="alarm_control_panel.alarmo"
                         />
                         <p className="text-xs text-gray-400 mt-1">Your B-Panels PIN is automatically sent as the Alarmo code when arming or disarming.</p>
+
+                        <div className="mt-4">
+                            <AdminInput
+                                label="Fire Source Status Entity (optional)"
+                                id="fire-status-entity"
+                                type="text"
+                                value={fireStatusEntityId}
+                                onChange={e => updateFireStatusEntityId(e.target.value.trim())}
+                                placeholder="sensor.smoke_and_co_status"
+                            />
+                            <p className="text-xs text-gray-400 mt-1">A text sensor naming which smoke/CO detector is alarming. When the alarm is triggered by a smoke, CO or gas sensor, its live value is shown on the alarm screen.</p>
+                        </div>
 
                         {haConn?.enabled && (
                             <div className="mt-4">
